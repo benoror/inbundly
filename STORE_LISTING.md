@@ -110,6 +110,9 @@ are read-only in Partner Center.
 `packages/inbundly-<version>-edge.zip`. Upload that zip under Packages.
 
 ### Submission record
+- **v4.6.0** submitted 2026-12-09, in review (Microsoft quotes up to 7 business days).
+  Package is `storage` only with no background script, so the `declarativeContent`
+  justification no longer shows.
 - **v4.5.0** submitted 2026-11-07, in review (Microsoft quotes up to 7 business days).
   It was uploaded as the v4.5.0 Chrome zip from the GitHub release, so that package still
   has `background.js` and the `declarativeContent` permission. The Partner Center privacy
