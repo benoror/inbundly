@@ -14,7 +14,8 @@
     "package:edge": "node scripts/package.mjs edge",
     "store-assets": "node scripts/store-assets.mjs",
     "render:assets": "npm run build && node marketing/render/render.js && node marketing/render/check.js",
-    "render:check": "node marketing/render/check.js"
+    "render:check": "node marketing/render/check.js",
+    "perf": "node perf/bench.js"
   },
   "repository": {
     "type": "git"
