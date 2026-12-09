@@ -328,3 +328,21 @@ test('getSectionId - null when the row is not inside a bundled section', () => {
     const row = document.createElement('tr');
     expect(DomUtils.getSectionId(row)).toBeNull();
 });
+
+describe('htmlToElement', () => {
+    test('returns a fresh node on every call for the same markup', () => {
+        const a = DomUtils.htmlToElement('<span class="x"></span>');
+        const b = DomUtils.htmlToElement('  <span class="x"></span>  ');
+        expect(a).not.toBe(b);
+        expect(a.outerHTML).toBe('<span class="x"></span>');
+        expect(b.outerHTML).toBe('<span class="x"></span>');
+        a.classList.add('changed');
+        expect(DomUtils.htmlToElement('<span class="x"></span>').className).toBe('x');
+    });
+
+    test('parses table cells and keeps nested content', () => {
+        const td = DomUtils.htmlToElement('<td class="xY"><a href="#x"><div>View all</div></a></td>');
+        expect(td.tagName).toBe('TD');
+        expect(td.querySelector('a').getAttribute('href')).toBe('#x');
+    });
+});
