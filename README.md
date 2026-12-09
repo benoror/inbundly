@@ -102,9 +102,10 @@ your inbox.
   the Inbox. The label or sender a view is already filtered by is not bundled
   again there, and "View all" keeps you inside the view; conversations, Sent,
   Drafts, Spam, and Trash are left alone
-* Glance at a closed bundle: its row lists the senders inside and, at the
-  right, who wrote the newest thread and when, bold while that thread is
-  unread; hover for the address and the full date
+* Glance at a closed bundle: its row lists the senders inside, newest first
+  and bold while unread, and at the right shows when the newest thread
+  arrived (hover for the full date). When the list goes on past this page, a
+  small "more on older pages" chip sits next to the date
 * Optional Stylus userstyle color-matching: when enabled, bundle colors are
   snapped to a detected Catppuccin theme's palette (Options → Colors →
   Theme matching; off by default)
@@ -121,8 +122,8 @@ Learn more at [inbundly.com](https://inbundly.com).
 
 | | |
 |:---:|:---:|
-| ![Sender and date of the newest thread on a closed bundle, dark mode](docs/assets/screenshot-2-sender-glance-dark.png) | ![A starred thread on its own row above its bundle](docs/assets/screenshot-3-starred-popout-light.png) |
-| See who wrote last and when, right on the closed bundle. | Star a thread and it steps out of its bundle. Unstar it and it goes back. |
+| ![Senders and the newest thread's date on a closed bundle, dark mode](docs/assets/screenshot-2-sender-glance-dark.png) | ![A starred thread on its own row above its bundle](docs/assets/screenshot-3-starred-popout-light.png) |
+| See who wrote and when, right on the closed bundle. | Star a thread and it steps out of its bundle. Unstar it and it goes back. |
 | ![The archive-all button on a bundle row, dark mode](docs/assets/screenshot-4-archive-skips-starred-dark.png) | ![The Starred threads section of the Options page](docs/assets/screenshot-5-options-light.png) |
 | Archive a whole bundle in one click. Starred threads can stay put. | Every setting in plain words, grouped by topic. |
 

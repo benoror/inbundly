@@ -1,6 +1,6 @@
 # Store and site renders
 
-Renders the v4.5.0 store screenshots, the Options-page clips, and the raw
+Renders the store screenshots, the Options-page clips, and the raw
 frames for the hero and tile art. It follows "Render spec for Lucca" in the
 visuals plan.
 
