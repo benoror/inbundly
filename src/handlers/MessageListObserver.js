@@ -27,7 +27,13 @@ import { Selectors } from '../util/Constants';
 class MessageListObserver {
     constructor(callback) {        
         this.observer = new MutationObserver(mutations => {
-            const filteredMutations = mutations.filter(m => m.target.matches(Selectors.POSSIBLE_MESSAGE_LISTS));
+            // This watches all of Gmail's main area, so most batches are
+            // unrelated (reading pane, toolbars, row hovers). A class check
+            // first keeps the full selector match off the hot path.
+            const filteredMutations = mutations.filter(m =>
+                m.target.classList &&
+                m.target.classList.contains(Selectors.MESSAGE_LIST_CONTAINER.slice(1)) &&
+                m.target.matches(Selectors.POSSIBLE_MESSAGE_LISTS));
 
             if (filteredMutations.length) {
                 callback(filteredMutations);

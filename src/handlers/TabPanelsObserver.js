@@ -23,7 +23,12 @@ import { Selectors } from '../util/Constants';
 class TabPanelsObserver {
     constructor(callback) {        
         this.observer = new MutationObserver(mutations => {
-            const filteredMutations = mutations.filter(m => m.target.matches(Selectors.TABPANELS));
+            // Every inline style change under main lands here; check the role
+            // before the full selector match.
+            const filteredMutations = mutations.filter(m =>
+                m.target.getAttribute &&
+                m.target.getAttribute('role') === 'tabpanel' &&
+                m.target.matches(Selectors.TABPANELS));
 
             if (filteredMutations.length) {
                 callback(filteredMutations);
