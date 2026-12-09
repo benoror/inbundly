@@ -343,6 +343,23 @@ html.inbundly .bundle-row.visible .bundle-count {
     display: none;
 }
 
+/**
+ * "More on older pages" hint: the list continues past this page and the
+ * bundle holds its oldest row, so it may have more threads there.
+ */
+
+html.inbundly .bundle-may-continue {
+    font-weight: normal;
+    font-style: italic;
+    margin-right: 8px;
+    opacity: 0.6;
+    white-space: nowrap;
+}
+
+html.inbundly .bundle-row.visible .bundle-may-continue {
+    display: none;
+}
+
 /** 
  * Archive-all button, in bundle row
  */

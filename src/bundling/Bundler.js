@@ -29,6 +29,7 @@ import { isDebugEnabled, logDebugMessage } from '../util/Debug';
 import { 
     getCurrentPageNumber, 
     getCurrentBaseUrl,
+    hasOlderPages,
 } from '../util/MessagePageUtils';
 import { 
     GmailClasses,
@@ -165,6 +166,17 @@ class Bundler {
         const multiSection = messageLists.length > 1;
         const groupByDate = this.groupMessagesByDate && !multiSection;
 
+        // "May continue" hint (single-list views only, where the toolbar
+        // counter describes this list): read lazily, once, and only if a
+        // section is actually redrawn, so no-op passes don't pay for it.
+        let olderPages;
+        const listContinues = () => {
+            if (olderPages === undefined) {
+                olderPages = !multiSection && hasOlderPages() === true;
+            }
+            return olderPages;
+        };
+
         let redrew = false;
         let numMessages = 0;
         let numBundles = 0;
@@ -190,7 +202,7 @@ class Bundler {
                 this._removeInjectedNodes(messageList);
             }
             const info = this._bundleMessages(
-                messageList, sectionId, groupByDate, reopenRecentBundle);
+                messageList, sectionId, groupByDate, reopenRecentBundle, listContinues());
             messageList.children[0].classList.add('is-bundled');
             redrew = true;
             numMessages += info.numMessages;
@@ -408,7 +420,7 @@ class Bundler {
                 InbundlyClasses.LAST));
     }
 
-    _bundleMessages(messageList, sectionId, groupByDate, reopenRecentBundle) {
+    _bundleMessages(messageList, sectionId, groupByDate, reopenRecentBundle, listContinues = false) {
         const tableBody = messageList.querySelector(Selectors.TABLE_BODY);
 
         document.querySelector('html').classList.add(InbundlyClasses.INBUNDLY);
@@ -426,7 +438,8 @@ class Bundler {
         this._passCache = { labels: new Map(), keep: new Map() };
         try {
             return this._bundleSection(
-                messageList, messageNodes, tableBody, sectionId, groupByDate, reopenRecentBundle);
+                messageList, messageNodes, tableBody, sectionId, groupByDate, reopenRecentBundle,
+                listContinues);
         }
         finally {
             this._passCache = null;
@@ -463,7 +476,10 @@ class Bundler {
         return cache.keep.get(message);
     }
 
-    _bundleSection(messageList, messageNodes, tableBody, sectionId, groupByDate, reopenRecentBundle) {
+    _bundleSection(
+        messageList, messageNodes, tableBody, sectionId, groupByDate, reopenRecentBundle,
+        listContinues)
+    {
         this._logStarredSample(messageNodes);
 
         // Stamp which rows this pass keeps out of bundles for their star
@@ -487,6 +503,10 @@ class Bundler {
             bundle.setOrder(parseInt(bundleRow.style.order));
         });
 
+        if (listContinues) {
+            this._markMayContinue(messageNodes, bundleRowsByLabel);
+        }
+
         this.bundledMail.setBundles(bundlesByLabel, getCurrentPageNumber(), sectionId);
 
         this._applyStyles(messageNodes);
@@ -496,6 +516,21 @@ class Bundler {
             numMessages: messageNodes.length,
             numBundles: Object.keys(bundlesByLabel).length,
         };
+    }
+
+    /**
+     * The list goes on past this page and its oldest row (the last one) sits
+     * in a bundle: that bundle may have more threads on older pages, which
+     * inbundly can't see. Flag its row. No count: that would need a fetch.
+     */
+    _markMayContinue(messageNodes, bundleRowsByLabel) {
+        const oldest = messageNodes[messageNodes.length - 1];
+        if (!oldest || this._keepUnbundledFor(oldest)) {
+            return;
+        }
+        this._labelsFor(oldest)
+            .filter(l => bundleRowsByLabel[l])
+            .forEach(l => BundleRow.markMayContinue(bundleRowsByLabel[l]));
     }
 
     /**

@@ -80,6 +80,7 @@ const InbundlyClasses = {
     LABEL_COLORED: 'label-colored',
     LABEL_COLOR_ACCENT: 'label-color-accent',
     LAST: 'last',
+    MAY_CONTINUE: 'may-continue',
     SHOW_PINNED_TOGGLE: 'show-pinned-toggle',
     VIEW_ALL_LINK: 'view-all-link',
     VISIBLE: 'visible',
@@ -131,6 +132,9 @@ const Selectors = {
     POSSIBLE_MESSAGE_LISTS: POSSIBLE_MESSAGE_LISTS,
     PAGE: PAGE,
     PAGECHANGING_BUTTONS: '.ar5 .Di *',
+    // The toolbar's "1–50 of 2,345" counter: three .ts spans (first, last,
+    // total). Gmail keeps hidden toolbars of other views in the DOM too.
+    PAGER_COUNTER: `${MAIN} .Dj`,
     PERSONAL_LEVEL_INDICATOR:   
         `.${GmailClasses.ROW} > .${GmailClasses.PERSONAL_LEVEL_INDICATOR}:not(.byv)`,
     READ_MESSAGE: `tr.${GmailClasses.ROW}.${GmailClasses.READ}`,
