@@ -11,14 +11,15 @@ Guidance for Claude Code when working in this repository.
 
 ## What this is
 
-**Inbundly** is a Manifest V3 browser extension (Chrome + Firefox) that recreates Google
+**Inbundly** is a Manifest V3 browser extension (Chrome, Edge, Firefox) that recreates Google
 Inbox-style bundles in Gmail. It's a fork of
 [teresa-ou/inboxy](https://github.com/teresa-ou/inboxy) — the upstream project is no
 longer actively maintained. Licensed GPL-3.0. Site: [inbundly.com](https://inbundly.com).
 
-**Published:** [Chrome Web Store](https://chromewebstore.google.com/detail/pbfjicjmcpogjlbpljebhhgkgfhbdcga)
-(item ID `pbfjicjmcpogjlbpljebhhgkgfhbdcga`; the pinned dev-unpacked ID stays
-`cpggdbckpaoikhddngoeepdedfkleiab`). Firefox AMO (`inbundly@benoror.github.io`) in review. Microsoft Edge Add-ons: package ready, not yet submitted.
+**Stores:** store links and listing status live only in [README.md](README.md#install)
+(single source of truth; don't repeat them here). IDs: Chrome Web Store item
+`pbfjicjmcpogjlbpljebhhgkgfhbdcga` (the pinned dev-unpacked ID stays
+`cpggdbckpaoikhddngoeepdedfkleiab`); Firefox add-on `inbundly@benoror.github.io`.
 
 The extension runs as a content script injected into `mail.google.com`, observing
 Gmail's DOM and restructuring the message list into collapsible bundles by label.
@@ -121,7 +122,7 @@ Conventions:
 
 - **Semantic versioning** per [semver.org](https://semver.org/spec/v2.0.0.html), tags
   prefixed `v` (e.g. `v2.0.0`). `package.json` and `dist/manifest.json` share one version
-  — always bump them together. Choose the bump from what the release contains, not by
+  — always bump them together (`test/VersionSync.test.js` enforces it). Choose the bump from what the release contains, not by
   habit: **MAJOR** for backwards-incompatible changes (e.g. dropping/renaming an option or
   storage key, removing a feature), **MINOR** for backwards-compatible new functionality
   (a new feature or option), **PATCH** for backwards-compatible bug fixes only. When a
@@ -164,7 +165,7 @@ Flow for landing a feature branch and cutting a release:
 
 ## Notes
 
-- `src/content.js` has a `DEBUG` flag that logs `inbundly-debug:` messages to the console.
+- `src/util/Debug.js` has a `DEBUG` flag that logs `inbundly-debug:` messages to the console.
 - **Bootstrapping.** `content.js` waits for stored options / custom bundles
   (`optionsReady` / `ready` promises on `Bundler`, `SelectiveBundling`,
   `StarHandler`, `DateGrouper`, `CustomBundles`) before the first
