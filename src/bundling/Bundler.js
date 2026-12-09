@@ -791,12 +791,23 @@ class Bundler {
     }
 
     _attachHandlers(messageNodes, messageList) {
-        // Ensure shift+click selection works
-        document.querySelectorAll(Selectors.CHECKBOXES)
+        // Ensure shift+click selection works. Only this section's checkboxes:
+        // the others were handled by their own pass (the listener is one
+        // shared function, so a repeat add is a no-op anyway).
+        messageList.querySelectorAll(Selectors.CHECKBOXES)
             .forEach(
                 n => n.addEventListener('click', this.quickSelectHandler.handleCheckboxClick));
 
-        // Close bundles when clicking outside of any open bundle
+        // Close bundles when clicking outside of any open bundle. The list
+        // container outlives Gmail's repaints, so attach once per container:
+        // a fresh closure every pass piled up one more listener per redraw.
+        if (!this._closeOnClickLists) {
+            this._closeOnClickLists = new WeakSet();
+        }
+        if (this._closeOnClickLists.has(messageList)) {
+            return;
+        }
+        this._closeOnClickLists.add(messageList);
         messageList.addEventListener('click', e => {
             // #63 - e.target may have been removed before event propagates to messageList
             if (document.body.contains(e.target) && !e.target.closest('tr')) {
