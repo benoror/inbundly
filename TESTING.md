@@ -109,6 +109,9 @@ tags `v2.1.0` … `v4.5.0`.
 | 7.2 | `groupMessagesByDate` off → no dividers | happy | unit |
 | 7.3 | Snoozed rows show snoozed text in the bundle date; snoozed rows force a Today divider | edge | unit `DateDivider`, `BundleRow` |
 | 7.4 | Starred search page gets date dividers via `DateGrouper` | happy | manual |
+| 7.5 | The list continues past this page (toolbar counter "1–50 of 2,345", or "of many") and a bundle holds the oldest row → that bundle row reads "more on older pages" (hidden while open); none on the last page, without a counter, or in sectioned inboxes. Same pass, no fetch | happy | e2e `may-continue.spec`, unit `MessagePageUtils` |
+| 7.6 | A bundle spanning Today / This month / Earlier is one row under its newest thread's divider; its older threads sit inside it (and show under its row when open), never as a second bundle under a later divider | happy | e2e `date-sections.spec` |
+| 7.7 | Sectioned inbox types (Important/Unread/Starred first, Priority, Multiple Inboxes) bundle each Gmail section on its own; a label in two sections makes two bundles (rows can't move between Gmail's tables) | note | - |
 
 ## 8. Appearance
 
