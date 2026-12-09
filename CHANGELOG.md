@@ -11,6 +11,17 @@ independent of upstream's versioning. The format is based on
 ## [Unreleased]
 
 ### Added
+- **"More on older pages" hint.** When Gmail's toolbar counter says the list
+  goes on ("1–50 of 2,345", or "of many") and a bundle holds the page's
+  oldest row, its collapsed row shows a subtle "more on older pages" chip
+  on the right, just before the date. Read in the same
+  bundle pass from the page itself: no fetch, no Gmail API, no count. Single
+  list views only (TESTING.md 7.5).
+- **Perf harness.** `npm run perf` (`perf/bench.js`) loads the built
+  extension into Chromium, replays Gmail's DOM churn (repaint, hover toolbar,
+  row classes, bundle toggles, rows streaming in) on the e2e fixture and
+  reports Chrome's own main-thread counters per operation. `--dist none` is
+  the no-extension control. See `perf/README.md`.
 - **Microsoft Edge Add-ons packaging.** `npm run package:edge` (or
   `just package-edge`) builds `packages/inbundly-<version>-edge.zip`, the
   Chrome build without `key`, `update_url`, or Firefox settings.
@@ -22,7 +33,22 @@ independent of upstream's versioning. The format is based on
 - **e2e in Edge.** `INBUNDLY_E2E_CHANNEL=msedge npm run test:e2e` runs the
   Playwright suite in an installed Microsoft Edge.
 
+### Changed
+- **Snappier list.** A bundle pass no longer forces a page layout per bundle
+  (sender names were read with layout-aware `innerText`); Gmail's rerender
+  signals are coalesced to one pass per frame (both list observers used to
+  run a pass each, and streamed rows one pass per chunk); churn inside a
+  row's cells (Gmail's hover toolbar) no longer runs a pass; a pass that
+  redraws nothing skips reopening the open bundle (and its layout read);
+  each row's labels and star are read once per pass; repeated markup is
+  cloned instead of re-parsed; and the list's click-outside listener is
+  attached once instead of once more per redraw. Numbers in
+  `perf/README.md`.
+
 ### Removed
+- **The newest sender next to the date on a collapsed bundle row.** It
+  repeated the first name of the senders peek on the left; the older-pages
+  chip takes that spot.
 - **The `declarativeContent` permission and the background service worker.**
   Its only job was a show-page-action rule, which does nothing in Manifest V3
   (the toolbar action is always enabled), so behavior is unchanged. The

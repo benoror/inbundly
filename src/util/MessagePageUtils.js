@@ -354,7 +354,37 @@ function _matchesStarredPageX(hash) {
     return hash.match(/^search\/is%3Astarred\+label%3Ainbox\/p(\d+)$/)
 }
 
+/**
+ * Whether the list continues on older pages, read from the visible toolbar's
+ * "1–50 of 2,345" counter: true when the last thread shown is not the last
+ * one, false when it is, null when there is no readable counter. A total
+ * Gmail gives as a word ("many") counts as more. Reads attributes and text
+ * only (no layout).
+ */
+function hasOlderPages() {
+    const counter = [...document.querySelectorAll(Selectors.PAGER_COUNTER)]
+        .find(node => !node.closest('[style*="display: none"], [style*="display:none"]'));
+    if (!counter) {
+        return null;
+    }
+    const counts = counter.querySelectorAll('.ts');
+    if (counts.length < 3) {
+        return null;
+    }
+    const number = node => {
+        const digits = (node.textContent || '').replace(/\D/g, '');
+        return digits ? parseInt(digits, 10) : null;
+    };
+    const last = number(counts[1]);
+    const total = number(counts[2]);
+    if (last === null) {
+        return null;
+    }
+    return total === null ? true : last < total;
+}
+
 export {
+    hasOlderPages,
     applyOptions,
     parseView,
     getCurrentPageNumber, 

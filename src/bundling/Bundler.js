@@ -29,6 +29,7 @@ import { isDebugEnabled, logDebugMessage } from '../util/Debug';
 import { 
     getCurrentPageNumber, 
     getCurrentBaseUrl,
+    hasOlderPages,
 } from '../util/MessagePageUtils';
 import { 
     GmailClasses,
@@ -165,6 +166,17 @@ class Bundler {
         const multiSection = messageLists.length > 1;
         const groupByDate = this.groupMessagesByDate && !multiSection;
 
+        // "May continue" hint (single-list views only, where the toolbar
+        // counter describes this list): read lazily, once, and only if a
+        // section is actually redrawn, so no-op passes don't pay for it.
+        let olderPages;
+        const listContinues = () => {
+            if (olderPages === undefined) {
+                olderPages = !multiSection && hasOlderPages() === true;
+            }
+            return olderPages;
+        };
+
         let redrew = false;
         let numMessages = 0;
         let numBundles = 0;
@@ -190,7 +202,7 @@ class Bundler {
                 this._removeInjectedNodes(messageList);
             }
             const info = this._bundleMessages(
-                messageList, sectionId, groupByDate, reopenRecentBundle);
+                messageList, sectionId, groupByDate, reopenRecentBundle, listContinues());
             messageList.children[0].classList.add('is-bundled');
             redrew = true;
             numMessages += info.numMessages;
@@ -199,6 +211,20 @@ class Bundler {
 
         // Drop state for sections that no longer exist (inbox layout shrank).
         bundledMail.pruneSectionsFrom(messageLists.length);
+
+        // Nothing was redrawn and the open bundle is still laid out: the
+        // reopen below would only rewrite the same styles and force a layout
+        // to re-measure the bundle area. Skip it (a no-op pass stays cheap).
+        if (!redrew && reopenRecentBundle && this._isOpenBundleIntact()) {
+            this.messageListWatcher.observe();
+            return {
+                foundMessageList: true,
+                numSections: messageLists.length,
+                numMessages,
+                numBundles,
+                redrew,
+            };
+        }
 
         // Either reopen the bundle that was open, or close all bundles
         if (reopenRecentBundle && bundledMail.getOpenedBundle()) {
@@ -235,6 +261,23 @@ class Bundler {
             numBundles,
             redrew,
         };
+    }
+
+    /**
+     * True if a bundle is open and still drawn open: its row and every one of
+     * its threads are in the page with the open-bundle class.
+     */
+    _isOpenBundleIntact() {
+        const bundle = this.bundledMail.getOpenedBundle();
+        if (!bundle) {
+            return false;
+        }
+        const row = bundle.getBundleRow();
+        if (!row || !row.isConnected || !row.classList.contains(InbundlyClasses.VISIBLE)) {
+            return false;
+        }
+        return bundle.getMessages().every(m =>
+            m.isConnected && m.classList.contains(InbundlyClasses.VISIBLE));
     }
 
     /**
@@ -377,7 +420,7 @@ class Bundler {
                 InbundlyClasses.LAST));
     }
 
-    _bundleMessages(messageList, sectionId, groupByDate, reopenRecentBundle) {
+    _bundleMessages(messageList, sectionId, groupByDate, reopenRecentBundle, listContinues = false) {
         const tableBody = messageList.querySelector(Selectors.TABLE_BODY);
 
         document.querySelector('html').classList.add(InbundlyClasses.INBUNDLY);
@@ -389,12 +432,60 @@ class Bundler {
 
         const messageNodes = [...tableBody.querySelectorAll(TableBodySelectors.MESSAGE_NODES)];
 
+        // A pass asks for each row's bundle keys and star state several times
+        // (stamping, grouping, ordering); both read the row's DOM (label chips,
+        // star names), so answer each row once per pass.
+        this._passCache = { labels: new Map(), keep: new Map() };
+        try {
+            return this._bundleSection(
+                messageList, messageNodes, tableBody, sectionId, groupByDate, reopenRecentBundle,
+                listContinues);
+        }
+        finally {
+            this._passCache = null;
+        }
+    }
+
+    /**
+     * The bundle keys of a message row, cached for the current pass.
+     */
+    _labelsFor(message) {
+        const cache = this._passCache;
+        if (!cache) {
+            return this.selectiveBundling.findRelevantLabels(message);
+        }
+        let labels = cache.labels.get(message);
+        if (!labels) {
+            labels = this.selectiveBundling.findRelevantLabels(message);
+            cache.labels.set(message, labels);
+        }
+        return labels;
+    }
+
+    /**
+     * _shouldKeepUnbundled, cached for the current pass.
+     */
+    _keepUnbundledFor(message) {
+        const cache = this._passCache;
+        if (!cache) {
+            return this._shouldKeepUnbundled(message);
+        }
+        if (!cache.keep.has(message)) {
+            cache.keep.set(message, !!this._shouldKeepUnbundled(message));
+        }
+        return cache.keep.get(message);
+    }
+
+    _bundleSection(
+        messageList, messageNodes, tableBody, sectionId, groupByDate, reopenRecentBundle,
+        listContinues)
+    {
         this._logStarredSample(messageNodes);
 
         // Stamp which rows this pass keeps out of bundles for their star
         // (_hasStaleStarLayout; MessageSelectHandler leaves those loose).
         messageNodes.forEach(message => message.setAttribute(
-            PINNED_STAMP_ATTR, this._shouldKeepUnbundled(message) ? '1' : '0'));
+            PINNED_STAMP_ATTR, this._keepUnbundledFor(message) ? '1' : '0'));
 
         const bundlesByLabel = this._groupByLabel(messageNodes, sectionId);
 
@@ -412,6 +503,10 @@ class Bundler {
             bundle.setOrder(parseInt(bundleRow.style.order));
         });
 
+        if (listContinues) {
+            this._markMayContinue(messageNodes, bundleRowsByLabel);
+        }
+
         this.bundledMail.setBundles(bundlesByLabel, getCurrentPageNumber(), sectionId);
 
         this._applyStyles(messageNodes);
@@ -424,6 +519,21 @@ class Bundler {
     }
 
     /**
+     * The list goes on past this page and its oldest row (the last one) sits
+     * in a bundle: that bundle may have more threads on older pages, which
+     * inbundly can't see. Flag its row. No count: that would need a fetch.
+     */
+    _markMayContinue(messageNodes, bundleRowsByLabel) {
+        const oldest = messageNodes[messageNodes.length - 1];
+        if (!oldest || this._keepUnbundledFor(oldest)) {
+            return;
+        }
+        this._labelsFor(oldest)
+            .filter(l => bundleRowsByLabel[l])
+            .forEach(l => BundleRow.markMayContinue(bundleRowsByLabel[l]));
+    }
+
+    /**
      * Group messages by their labels.
      * Returns a map of labels to bundles.
      */
@@ -431,9 +541,9 @@ class Bundler {
         const bundlesByLabel = {};
 
         messageNodes.forEach(message => {
-            const messageLabels = this.selectiveBundling.findRelevantLabels(message);
+            const messageLabels = this._labelsFor(message);
 
-            if (!this._shouldKeepUnbundled(message)) {
+            if (!this._keepUnbundledFor(message)) {
                 messageLabels.forEach(l => {
                     if (!bundlesByLabel[l]) {
                         const bundle = new Bundle(l, sectionId);
@@ -504,12 +614,12 @@ class Bundler {
 
         for (let i = 0; i < messageNodes.length; i++) {
             const message = messageNodes[i];
-            const messageLabels = this.selectiveBundling.findRelevantLabels(message);
+            const messageLabels = this._labelsFor(message);
 
             // Labels whose bundle was pruned (e.g. single-item) fall through to unbundled.
             const bundlableLabels = messageLabels.filter(l => bundlesByLabel[l]);
 
-            if (bundlableLabels.length === 0 || this._shouldKeepUnbundled(message)) {
+            if (bundlableLabels.length === 0 || this._keepUnbundledFor(message)) {
                 rows.push({
                     element: message,
                     type: Element.UNBUNDLED_MESSAGE,
@@ -716,12 +826,23 @@ class Bundler {
     }
 
     _attachHandlers(messageNodes, messageList) {
-        // Ensure shift+click selection works
-        document.querySelectorAll(Selectors.CHECKBOXES)
+        // Ensure shift+click selection works. Only this section's checkboxes:
+        // the others were handled by their own pass (the listener is one
+        // shared function, so a repeat add is a no-op anyway).
+        messageList.querySelectorAll(Selectors.CHECKBOXES)
             .forEach(
                 n => n.addEventListener('click', this.quickSelectHandler.handleCheckboxClick));
 
-        // Close bundles when clicking outside of any open bundle
+        // Close bundles when clicking outside of any open bundle. The list
+        // container outlives Gmail's repaints, so attach once per container:
+        // a fresh closure every pass piled up one more listener per redraw.
+        if (!this._closeOnClickLists) {
+            this._closeOnClickLists = new WeakSet();
+        }
+        if (this._closeOnClickLists.has(messageList)) {
+            return;
+        }
+        this._closeOnClickLists.add(messageList);
         messageList.addEventListener('click', e => {
             // #63 - e.target may have been removed before event propagates to messageList
             if (document.body.contains(e.target) && !e.target.closest('tr')) {

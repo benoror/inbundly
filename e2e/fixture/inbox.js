@@ -139,7 +139,7 @@ function threadRow({
             <td class="yX xY" role="gridcell">
                 <div class="yW">
                     <span class="bA4">
-                        <span email="${escapeHtml(email)}" name="${escapeHtml(name)}"
+                        <span class="${unread ? 'zF' : 'yP'}" email="${escapeHtml(email)}" name="${escapeHtml(name)}"
                             data-legacy-thread-id="${threadId}">${escapeHtml(name)}</span>
                     </span>
                 </div>
@@ -179,6 +179,9 @@ function threadRow({
  *   archiveRemovesRows - Archive takes the archived rows out of the list and
  *                        repaints it, as Gmail does, instead of only
  *                        recording the action
+ *   pager              - { first, last, total } renders Gmail's toolbar
+ *                        counter ("1–50 of 1,234"); total may be a word
+ *                        ("many"). Off by default (no counter).
  */
 function inboxPage({
     threads = [],
@@ -190,8 +193,13 @@ function inboxPage({
     bodyEnd = '',
     archiveRemovesRows = false,
     starToggle = 'attributes',
+    pager = null,
 } = {}) {
     const rows = threads.map(threadRow).join('\n');
+    const pagerHtml = pager === null ? '' : `
+      <div class="ar5 J-J5-Ji"><span class="Di"><div class="J-J5-Ji amH J-JN-I">
+        <span class="Dj"><span><span class="ts">${escapeHtml(pager.first)}</span>–<span class="ts">${escapeHtml(pager.last)}</span></span> of <span class="ts">${escapeHtml(pager.total)}</span></span>
+      </div></span></div>`;
     const tablist = tab === null ? '' : `
     <div role="tablist">
       <div role="tab" aria-selected="true" aria-label="${escapeHtml(tab)}">${escapeHtml(tab)}</div>
@@ -220,7 +228,7 @@ function inboxPage({
         <div class="T-I J-J5-Ji" data-tooltip="Mark as read" aria-label="Mark as read" role="button" id="fixture-envelope"></div>
         <div class="T-I J-J5-Ji" data-tooltip="Snooze" aria-label="Snooze" role="button"></div>
       </div>
-      <div class="T-I J-J5-Ji" act="20" aria-label="Refresh" role="button"></div>
+      <div class="T-I J-J5-Ji" act="20" aria-label="Refresh" role="button"></div>${pagerHtml}
     </div>${tablist}
     <div class="UI">
       <div class="aDP">

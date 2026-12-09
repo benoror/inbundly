@@ -21,15 +21,12 @@ const text = node => (node && node.textContent || '').replace(/\s+/g, ' ').trim(
 
 /**
  * What a collapsed bundle row can tell about its newest thread without being
- * opened: who wrote last, and when.
+ * opened: when it arrived.
  *
  * `messages` are the bundle's rows in Gmail's list order, newest first, so the
- * first row is the latest thread. Gmail lists a thread's participants oldest
- * first, so its last `span[email]` is the most recent sender.
+ * first row is the latest thread.
  *
  * Returns null for an empty bundle; otherwise:
- *   sender     { name, email } of the latest thread's most recent sender, or
- *              null when the row exposes none (drafts).
  *   date       the date text Gmail shows for that thread, or its snoozed-until
  *              text when it is snoozed.
  *   dateTitle  Gmail's full-date tooltip for it, or null.
@@ -42,20 +39,11 @@ function latestMessageGlance(messages) {
     }
     const latest = messages[0];
 
-    const senderSpans = latest.querySelectorAll(Selectors.SENDERS);
-    const senderSpan = senderSpans.length ? senderSpans[senderSpans.length - 1] : null;
-    const email = senderSpan ? (senderSpan.getAttribute('email') || '') : '';
-    const name = senderSpan
-        ? (text(senderSpan) || senderSpan.getAttribute('name') || email)
-        : '';
-    const sender = name ? { name, email } : null;
-
     const snoozedText = latest.querySelector(Selectors.MESSAGE_SNOOZED_TEXT);
     const dateNode = latest.querySelector(Selectors.MESSAGE_DATE);
     const dateSpan = latest.querySelector(Selectors.MESSAGE_DATE_SPAN);
 
     return {
-        sender,
         date: snoozedText ? text(snoozedText) : text(dateSpan || dateNode),
         dateTitle: dateNode && dateNode.getAttribute('title') || null,
         isUnread: latest.classList.contains(GmailClasses.UNREAD),

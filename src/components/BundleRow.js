@@ -171,11 +171,33 @@ function create(label, order, messages, hasUnread, toggleBundle, baseUrl, labelC
 }
 
 /**
- * The right-hand cell of the collapsed row: who wrote last, then when, so the
- * bundle can be read like a Gmail thread row without opening it. The sender's
- * address and Gmail's full date sit in the tooltips. Both go bold when the
- * latest thread is unread, as Gmail's own rows do. Built with DOM APIs since
- * the text is Gmail's, not ours.
+ * Flag a bundle row whose bundle may go on past the current page (Bundler).
+ */
+function markMayContinue(row) {
+    if (row.classList.contains(InbundlyClasses.MAY_CONTINUE)) {
+        return;
+    }
+    row.classList.add(InbundlyClasses.MAY_CONTINUE);
+    const hint = document.createElement('span');
+    hint.className = 'bundle-may-continue';
+    hint.title = 'This bundle may have more threads on older pages';
+    hint.textContent = 'more on older pages';
+    // A chip just before the date, in the glance cell, so it hides with the
+    // date while the bundle is open.
+    const cell = row.querySelector('.bundle-date-cell');
+    if (cell) {
+        cell.insertBefore(hint, cell.firstChild);
+    }
+    else {
+        row.appendChild(hint);
+    }
+}
+
+/**
+ * The right-hand cell of the collapsed row: when the newest thread arrived,
+ * with Gmail's full date in the tooltip, bold when that thread is unread as
+ * Gmail's own rows are. Who wrote it is the first name in the senders peek.
+ * Built with DOM APIs since the text is Gmail's, not ours.
  */
 function _createGlanceCell(messages) {
     const glance = latestMessageGlance(messages);
@@ -184,16 +206,6 @@ function _createGlanceCell(messages) {
     const cell = DomUtils.htmlToElement(`
         <td class="bundle-date-cell ${glance.isSnoozed ? '' : GmailClasses.DATE_CELL} ${GmailClasses.CELL}"></td>
     `);
-
-    if (glance.sender) {
-        const sender = document.createElement('span');
-        sender.className = 'bundle-latest-sender' + unreadClass;
-        sender.textContent = glance.sender.name;
-        if (glance.sender.email) {
-            sender.title = glance.sender.email;
-        }
-        cell.appendChild(sender);
-    }
 
     const date = document.createElement('span');
     date.className = 'bundle-date' + unreadClass + (glance.isSnoozed ? ` ${GmailClasses.SNOOZED}` : '');
@@ -215,7 +227,10 @@ function _generateSendersText(messages) {
         const sendersElements = [...message.querySelectorAll(Selectors.SENDERS)];;
         
         for (let j = sendersElements.length - 1; j >= 0; j--) {
-            const sender = sendersElements[j].innerText;
+            // textContent, not innerText: innerText is layout-aware, so reading
+            // it right after the previous bundle row was appended forced a
+            // synchronous style + layout of the whole page once per bundle.
+            const sender = (sendersElements[j].textContent || '').trim();
             if (!unreadStatusBySenders.hasOwnProperty(sender)) {
                 dedupedSenders.push(sender);
             }
@@ -228,4 +243,4 @@ function _generateSendersText(messages) {
         unreadStatusBySenders[s] ? `<span class="unread-sender">${s}</span>` : s)
 }
 
-export default { create };
+export default { create, markMayContinue };

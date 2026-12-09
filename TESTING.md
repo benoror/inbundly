@@ -109,6 +109,9 @@ tags `v2.1.0` … `v4.5.0`.
 | 7.2 | `groupMessagesByDate` off → no dividers | happy | unit |
 | 7.3 | Snoozed rows show snoozed text in the bundle date; snoozed rows force a Today divider | edge | unit `DateDivider`, `BundleRow` |
 | 7.4 | Starred search page gets date dividers via `DateGrouper` | happy | manual |
+| 7.5 | The list continues past this page (toolbar counter "1–50 of 2,345", or "of many") and a bundle holds the oldest row → that bundle row shows a "more on older pages" chip on the right, just before the date (hidden while open, and in the vertical-split pane `.Zs`); none on the last page, without a counter, or in sectioned inboxes. Same pass, no fetch | happy | e2e `may-continue.spec`, unit `MessagePageUtils` |
+| 7.6 | A bundle spanning Today / This month / Earlier is one row under its newest thread's divider; its older threads sit inside it (and show under its row when open), never as a second bundle under a later divider | happy | e2e `date-sections.spec` |
+| 7.7 | Sectioned inbox types (Important/Unread/Starred first, Priority, Multiple Inboxes) bundle each Gmail section on its own; a label in two sections makes two bundles (rows can't move between Gmail's tables) | note | - |
 
 ## 8. Appearance
 
@@ -186,12 +189,12 @@ tags `v2.1.0` … `v4.5.0`.
 
 | # | Scenario | Kind | Coverage |
 |---|----------|------|----------|
-| 14.1 | A closed bundle row shows its newest thread's most recent sender right before that thread's date (`.bundle-latest-sender`, then `.bundle-date`), reading like a Gmail thread row; the senders peek next to the title still lists everyone, most recent first | happy | e2e `collapsed-glance.spec`, `bundling.spec` · unit `MessageGlance` |
-| 14.2 | Newest thread unread: sender and date bold (like Gmail's unread rows); read: the sender sits in a muted weight and the date in the row's normal weight | happy | e2e `collapsed-glance.spec` · unit `MessageGlance` |
-| 14.3 | Tooltips: the sender's `title` is the address; the date's `title` is Gmail's full-date tooltip carried over from the thread's `.xW span[title]` | happy | e2e `collapsed-glance.spec` · unit `MessageGlance` |
-| 14.4 | Newest thread snoozed: its snoozed-until text stands in for the date, as before (7.3); newest thread exposes no sender span (drafts): date only, no crash; row without a date cell: empty date, no throw | edge | unit `MessageGlance` |
+| 14.1 | A closed bundle row shows its newest thread's date on the right (`.bundle-date`); that thread's most recent sender is the first name in the senders peek next to the title (everyone, most recent first), so the date cell does not repeat it | happy | e2e `collapsed-glance.spec`, `bundling.spec` · unit `MessageGlance` |
+| 14.2 | Newest thread unread: its sender in the peek and the date are bold (like Gmail's unread rows); read: both in the row's normal weight | happy | e2e `collapsed-glance.spec` · unit `MessageGlance` |
+| 14.3 | Tooltip: the date's `title` is Gmail's full-date tooltip carried over from the thread's `.xW span[title]` | happy | e2e `collapsed-glance.spec` · unit `MessageGlance` |
+| 14.4 | Newest thread snoozed: its snoozed-until text stands in for the date, as before (7.3); newest thread exposes no sender span (drafts): the date still shows, no crash; row without a date cell: empty date, no throw | edge | unit `MessageGlance` |
 | 14.5 | The glance is part of the date cell, so it hides while the bundle is open (`View all` takes its place) and returns on collapse; colored bundles paint it in the label's accent | happy | e2e `collapsed-glance.spec` · manual (colors) |
-| 14.6 | The sender's display text is whatever Gmail shows (`me`, a name, or an address); a long name truncates with an ellipsis at 160px; the vertical-split reading pane (`.Zs`) hides the sender and keeps the date alone | edge | manual |
+| 14.6 | The vertical-split reading pane (`.Zs`) keeps the date alone (no older-pages chip) | edge | manual |
 | 14.7 | Newest thread is the bundle's first row in Gmail's list order (Gmail sorts every bundlable view newest first; Snoozed sorts by snooze time, so there the glance is the soonest-due thread) | contract | manual |
 
 ## 15. Archive-all and date sweep switches (unreleased, PR #65, issues #40 and #48)

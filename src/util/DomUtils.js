@@ -21,6 +21,13 @@ import {
     SECTION_ATTR,
 } from './Constants';
 
+// Parsed htmlToElement results by markup. A bundle pass builds ~10 nodes per
+// bundle from the same static markup (button spans, empty cells); cloning a
+// parsed node is far cheaper than re-running the HTML parser each time. Rows
+// carry per-bundle text, so the cache is capped and simply reset when full.
+const HTML_CACHE_LIMIT = 64;
+const htmlCache = new Map();
+
 const DomUtils = {
     findMessageRow: function(messageRowDescendant) {
         return messageRowDescendant.closest('tr');
@@ -258,10 +265,21 @@ const DomUtils = {
     },
 
     htmlToElement: function(html) {
-        var template = document.createElement('template');
         html = html.trim();
-        template.innerHTML = html;
-        return template.content.firstChild;
+        let parsed = htmlCache.get(html);
+        if (!parsed) {
+            const template = document.createElement('template');
+            template.innerHTML = html;
+            parsed = template.content.firstChild;
+            if (!parsed) {
+                return parsed;
+            }
+            if (htmlCache.size >= HTML_CACHE_LIMIT) {
+                htmlCache.clear();
+            }
+            htmlCache.set(html, parsed);
+        }
+        return parsed.cloneNode(true);
     }
 }
 

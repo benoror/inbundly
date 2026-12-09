@@ -299,3 +299,16 @@ test('removing injected nodes leaves only Gmail message rows', () => {
     expect(list.querySelectorAll('.bundle-row, .date-row, .bundle-area').length).toBe(0);
     expect(list.querySelectorAll('tr.zA').length).toBe(2);
 });
+
+test('the click-outside listener is attached once per list container across passes', () => {
+    const bundler = Object.create(Bundler.prototype);
+    bundler.quickSelectHandler = { handleCheckboxClick: () => {} };
+    const messageList = document.createElement('div');
+    const add = jest.spyOn(messageList, 'addEventListener');
+
+    bundler._attachHandlers([], messageList);
+    bundler._attachHandlers([], messageList);
+    bundler._attachHandlers([], messageList);
+
+    expect(add.mock.calls.filter(([type]) => type === 'click')).toHaveLength(1);
+});

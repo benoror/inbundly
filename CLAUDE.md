@@ -54,6 +54,8 @@ npm install       # one-time: install build deps
 npm run build     # one-off build → dist/content.js
 npm run watch     # rebuild automatically on save (use this while iterating)
 npm test          # Jest unit tests
+npm run perf      # perf harness: main-thread cost per Gmail DOM change
+                  # (run `npm run build` first; see perf/README.md)
 npm run test:e2e  # Playwright e2e tests (run `npm run build` first;
                   # one-time: npx playwright install chromium)
 ```
@@ -314,6 +316,31 @@ Flow for landing a feature branch and cutting a release:
   reopen pass until collapse. The open bundle is also exempt from small-bundle
   pruning (`Bundler._pruneSmallBundles`), so it stays open at one message
   regardless of `skipSingleItemBundles`.
+- **Pass scheduling and cost.** Gmail's rerender signals (`MessageListWatcher`,
+  `MessageListObserver`) go through `scheduleGmailRerender` in `content.js`:
+  one bundle pass per animation frame, before paint, however many mutation
+  batches land. `MessageListWatcher` ignores childList churn inside a row's
+  cells (Gmail's hover toolbar) except the star cell
+  (`touchesListStructure`). A pass that redraws no section and finds the open
+  bundle still drawn open returns before the reopen (no layout read). Inside a
+  pass, read each row's labels/star through `Bundler._labelsFor` /
+  `_keepUnbundledFor` (cached per pass), never read layout-aware properties
+  (`innerText`, `offset*`, `getBoundingClientRect`) while building rows, and
+  attach listeners to long-lived nodes (the `.Cp` list container) once.
+  `npm run perf` (`perf/README.md`) measures it; rerun it before/after any
+  change to the pass or the observers.
+- **"More on older pages" hint.** In single-list views, when the visible
+  toolbar counter (`Selectors.PAGER_COUNTER`, `MessagePageUtils.hasOlderPages`)
+  says the list continues and the page's last row sits in a bundle,
+  `BundleRow.markMayContinue` adds `.may-continue` and a
+  `.bundle-may-continue` chip to that bundle's date cell, before the date
+  (hidden while open and in `.Zs`). No count on purpose: an
+  exact one needs a fetch or the Gmail API, which inbundly does not do.
+- **Bundles across date dividers.** inbundly's own dividers (Today / This
+  month / ...) are placed by each row's newest thread, so a bundle sits under
+  its newest thread's divider and holds its older threads (TESTING.md 7.6).
+  Gmail's sectioned inbox types are separate tables, each bundled on its own
+  (7.7); rows can't move between them, since Gmail needs its rows in place.
 - **Remembered open bundle.** `util/OpenBundleStore.js` keeps the last
   user-opened bundle in `sessionStorage` (the one non-sync store: per tab,
   survives reloads, dies with the browser session), keyed by page + tab.
@@ -374,16 +401,14 @@ Flow for landing a feature branch and cutting a release:
   `skipSingleItemBundles` says. Sender bundle rows are uncolored (no label
   chip) and "View all" searches `from:`.
 - **Collapsed-row glance.** The closed bundle row's date cell (`BundleRow`
-  `_createGlanceCell`) shows the newest thread's most recent sender
-  (`.bundle-latest-sender`) before its date (`.bundle-date`), both `unread`
-  when that thread is unread; `util/MessageGlance.js` reads them from the
-  bundle's first row (Gmail's list order is newest first; the last
-  `span[email]` is the latest sender) with `textContent`, so it is unit-testable
-  under jsdom (`innerText` is not implemented there). The names are Gmail's
-  text, so the cell is built with DOM APIs, not an HTML template. Living in the
-  date cell means it inherits the open-row hiding and label-color rules for
-  free; `.Zs` (vertical-split reading pane) hides the sender. No option gates
-  it; if one is ever wanted it belongs with the UI keys (`show*`).
+  `_createGlanceCell`) shows the newest thread's date (`.bundle-date`),
+  `unread` when that thread is unread; `util/MessageGlance.js` reads it from
+  the bundle's first row (Gmail's list order is newest first) with
+  `textContent`, so it is unit-testable under jsdom (`innerText` is not
+  implemented there). The cell no longer repeats the newest sender: it is
+  already the first name in `.bundle-senders`. The date cell also holds the
+  "more on older pages" chip, so both inherit the open-row hiding and
+  label-color rules. Built with DOM APIs, since the text is Gmail's.
 - **Custom bundles** (ad-hoc groupings with no Gmail label) are keyed by Gmail's
   stable `data-legacy-thread-id` (read via `DomUtils.getThreadId`) and persisted
   in `chrome.storage.sync` by `containers/CustomBundles.js`. Their bundle key is

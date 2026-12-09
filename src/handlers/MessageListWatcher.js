@@ -16,6 +16,7 @@
 // along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 import DomUtils from '../util/DomUtils';
+import StarState from '../util/StarState';
 
 // subtree: true so row-level changes are seen too: on a slow first paint Gmail
 // streams the rest of the page's rows into the ALREADY-BUNDLED table (a
@@ -26,6 +27,24 @@ import DomUtils from '../util/DomUtils';
 const OBSERVER_CONFIG = { attributes: false, childList: true, subtree: true };
 
 /**
+ * True if a childList mutation can change what a bundle pass would do: rows
+ * or tables added/removed (its target is outside any row), or a star cell
+ * re-rendered (the pass rechecks starred rows). Changes inside a row's other
+ * cells cannot: Gmail's hover toolbar, chips and snippets churn there on every
+ * mouse move, and each used to cost a full (no-op) pass.
+ */
+function touchesListStructure(mutation) {
+    const target = mutation.target;
+    if (!target || target.nodeType !== 1 || !target.closest) {
+        return true;
+    }
+    if (!target.closest('tr')) {
+        return true;
+    }
+    return StarState.isStarNode(target);
+}
+
+/**
  * Wraps a mutation observer for an ancestor of the message list tables.
  *
  * In addition to manually refreshes triggered by the user, Gmail occasionally replaces the children
@@ -34,7 +53,11 @@ const OBSERVER_CONFIG = { attributes: false, childList: true, subtree: true };
  */
 class MessageListWatcher {
     constructor(callback) {
-        this.observer = new MutationObserver(callback);
+        this.observer = new MutationObserver(mutations => {
+            if (mutations.some(touchesListStructure)) {
+                callback(mutations);
+            }
+        });
     }
 
     observe() {
@@ -49,4 +72,5 @@ class MessageListWatcher {
     }
 }
 
+export { touchesListStructure };
 export default MessageListWatcher;

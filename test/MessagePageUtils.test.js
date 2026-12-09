@@ -15,6 +15,7 @@ import {
     labelSearchKey,
     labelSearchTerm,
     isStarredPage,
+    hasOlderPages,
 } from '../src/util/MessagePageUtils';
 
 const GMAIL = 'https://mail.google.com/mail/u/0/';
@@ -230,4 +231,35 @@ test('isStarredPage', () => {
     expect(isStarredPage(url('search/is%3Astarred+label%3Ainbox/p2a'))).toBe(false);
     expect(isStarredPage(url('search/is%3Astarred+label%3Ainbox/FaNEpwVn'))).toBe(false);
     expect(isStarredPage(GMAIL)).toBe(false);
+});
+
+describe('hasOlderPages', () => {
+    const counter = (first, last, total, style = '') =>
+        `<div role="main"><div class="G-atb"${style}><span class="Dj"><span><span class="ts">${first}</span>–<span class="ts">${last}</span></span> of <span class="ts">${total}</span></span></div></div>`;
+
+    test('true when the last thread shown is not the last one', () => {
+        document.body.innerHTML = counter(1, 50, '2,345');
+        expect(hasOlderPages()).toBe(true);
+    });
+
+    test('false on the last page', () => {
+        document.body.innerHTML = counter(51, 73, 73);
+        expect(hasOlderPages()).toBe(false);
+    });
+
+    test('a word for the total ("many") counts as more', () => {
+        document.body.innerHTML = counter(1, 50, 'many');
+        expect(hasOlderPages()).toBe(true);
+    });
+
+    test('ignores a hidden toolbar counter and reads the visible one', () => {
+        document.body.innerHTML = counter(1, 50, 900, ' style="display: none;"') +
+            counter(1, 20, 20);
+        expect(hasOlderPages()).toBe(false);
+    });
+
+    test('null without a readable counter', () => {
+        document.body.innerHTML = '<div role="main"></div>';
+        expect(hasOlderPages()).toBeNull();
+    });
 });
