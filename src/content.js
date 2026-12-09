@@ -216,7 +216,24 @@ const handleGmailRerender = () => {
     }
 };
 
-const messageListWatcher = new MessageListWatcher(handleGmailRerender);
+// Gmail's DOM churn (a repaint, rows streaming in, a hover toolbar) arrives as
+// many mutation batches, often from both list observers for the same change.
+// Coalesce them into one bundle pass per frame: requestAnimationFrame runs
+// before the next paint, so the unbundled list is never drawn, while every
+// batch that lands before that frame shares a single pass instead of each
+// running its own (a slow first paint used to redraw the list once per chunk).
+let rerenderFrame = null;
+const scheduleGmailRerender = () => {
+    if (rerenderFrame !== null) {
+        return;
+    }
+    rerenderFrame = requestAnimationFrame(() => {
+        rerenderFrame = null;
+        handleGmailRerender();
+    });
+};
+
+const messageListWatcher = new MessageListWatcher(scheduleGmailRerender);
 
 const bundledMail = new BundledMail();
 const bundleToggler = new BundleToggler(bundledMail);
@@ -286,7 +303,7 @@ const bundleRetry = createCoalescedRetry(() => {
 // Observers for handling navigation, rerenders by Gmail, etc.
 // 
 const tabPanelsObserver = new TabPanelsObserver(mutations => rebundle());
-const messageListObserver = new MessageListObserver(handleGmailRerender);
+const messageListObserver = new MessageListObserver(scheduleGmailRerender);
 const mainParentObserver = new MainParentObserver(mutations => {
     if (supportsBundling(window.location.href)) {
         rebundle();
