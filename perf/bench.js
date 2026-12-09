@@ -15,6 +15,7 @@
 //                toolbar), all bundles collapsed. 200 ops, one per task.
 //   hoverOpen    The same with a bundle open.
 //   rowClass     Gmail flips a class on a row (hover highlight). 200 ops.
+//   toggle       Open and close a bundle (user clicks). 20 ops.
 //   stream       Gmail streams 40 more rows into an already bundled list,
 //                5 per task (slow first paint). Reports bundle redraws too.
 //
@@ -199,6 +200,23 @@ async function runScenario(context, name, html) {
         result = await measure(cdp, page, OPS,
             () => page.evaluate(CHURN.hover, OPS));
     }
+    else if (name === 'toggle') {
+        if (NO_EXTENSION) {
+            await page.close();
+            return { result: Object.fromEntries(METRICS.map(k => [k, 0])), redraws: null };
+        }
+        const n = 20;
+        result = await measure(cdp, page, n, () => page.evaluate(n => new Promise(resolve => {
+            const row = document.querySelector('.bundle-row');
+            let i = 0;
+            (function step() {
+                if (i >= n) { resolve(); return; }
+                row.click();
+                i++;
+                setTimeout(step, 0);
+            })();
+        }), n));
+    }
     else if (name === 'rowClass') {
         result = await measure(cdp, page, OPS,
             () => page.evaluate(CHURN.rowClass, OPS));
@@ -237,7 +255,7 @@ function median(xs) {
 (async () => {
     const html = inboxPage({ threads: threads(ROWS) });
     const { context, cleanup } = await launch();
-    const scenarios = ['refresh', 'hoverClosed', 'hoverOpen', 'rowClass', 'stream']
+    const scenarios = ['refresh', 'hoverClosed', 'hoverOpen', 'rowClass', 'toggle', 'stream']
         .filter(s => !ONLY || ONLY.split(',').includes(s));
     const report = {};
     try {
