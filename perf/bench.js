@@ -41,6 +41,9 @@ const DIST = NO_EXTENSION ? 'none' : path.resolve(DIST_ARG);
 const ROWS = parseInt(arg('rows', '50'), 10);
 const RUNS = parseInt(arg('runs', '5'), 10);
 const ONLY = arg('only', null);
+// --pager renders Gmail's "1–N of 2,000" counter, so the list continues and
+// the "more on older pages" hint is computed in every pass.
+const PAGER = args.includes('--pager');
 const OPS = 200;
 
 const LABELS = ['Work', 'Receipts', 'Travel', 'Newsletters', 'Family', 'Finance',
@@ -253,7 +256,10 @@ function median(xs) {
 }
 
 (async () => {
-    const html = inboxPage({ threads: threads(ROWS) });
+    const html = inboxPage({
+        threads: threads(ROWS),
+        pager: PAGER ? { first: 1, last: ROWS, total: '2,000' } : null,
+    });
     const { context, cleanup } = await launch();
     const scenarios = ['refresh', 'hoverClosed', 'hoverOpen', 'rowClass', 'toggle', 'stream']
         .filter(s => !ONLY || ONLY.split(',').includes(s));
@@ -275,5 +281,5 @@ function median(xs) {
     finally {
         await cleanup();
     }
-    console.log(JSON.stringify({ dist: DIST, rows: ROWS, runs: RUNS, report }, null, 2));
+    console.log(JSON.stringify({ dist: DIST, rows: ROWS, runs: RUNS, pager: PAGER, report }, null, 2));
 })();
