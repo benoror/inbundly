@@ -32,7 +32,11 @@ const arg = (name, def) => {
     const i = args.indexOf(`--${name}`);
     return i >= 0 ? args[i + 1] : def;
 };
-const DIST = path.resolve(arg('dist', path.join(__dirname, '..', 'dist')));
+// --dist none runs the same churn with no extension: the fixture's own cost,
+// to subtract from the other runs.
+const DIST_ARG = arg('dist', path.join(__dirname, '..', 'dist'));
+const NO_EXTENSION = DIST_ARG === 'none';
+const DIST = NO_EXTENSION ? 'none' : path.resolve(DIST_ARG);
 const ROWS = parseInt(arg('rows', '50'), 10);
 const RUNS = parseInt(arg('runs', '5'), 10);
 const ONLY = arg('only', null);
@@ -93,7 +97,9 @@ async function launch() {
     const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'inbundly-perf-'));
     const context = await chromium.launchPersistentContext(userDataDir, {
         channel: 'chromium',
-        args: [`--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`],
+        args: NO_EXTENSION
+            ? []
+            : [`--disable-extensions-except=${DIST}`, `--load-extension=${DIST}`],
     });
     return {
         context,
@@ -110,7 +116,7 @@ async function openFresh(context, html) {
         route.fulfill({ status: 200, contentType: 'text/html', body: html }));
     const page = await context.newPage();
     await page.goto('https://mail.google.com/mail/u/0/#inbox');
-    await page.waitForSelector('.bundle-row', { timeout: 15000 });
+    await page.waitForSelector(NO_EXTENSION ? '.F tbody tr' : '.bundle-row', { timeout: 15000 });
     await settle(page);
     // Count bundle rows drawn from here on (each full redraw draws a fresh set).
     await page.evaluate(() => {
@@ -176,18 +182,17 @@ async function runScenario(context, name, html) {
         const n = 10;
         result = await measure(cdp, page, n, async () => {
             for (let i = 0; i < n; i++) {
-                await page.evaluate(() => new Promise(resolve => {
+                await page.evaluate(noExtension => new Promise(resolve => {
                     document.querySelector('.G-atb .T-I[act="20"]').click();
-                    const wait = () => document.querySelector('.Cp .is-bundled .bundle-row, .is-bundled')
-                        && document.querySelector('.bundle-row')
+                    const wait = () => document.querySelector('.bundle-row')
                         ? setTimeout(resolve, 30) : requestAnimationFrame(wait);
-                    wait();
-                }));
+                    noExtension ? setTimeout(resolve, 30) : wait();
+                }), NO_EXTENSION);
             }
         });
     }
     else if (name === 'hoverClosed' || name === 'hoverOpen') {
-        if (name === 'hoverOpen') {
+        if (name === 'hoverOpen' && !NO_EXTENSION) {
             await page.click('.bundle-row');
             await settle(page);
         }
@@ -212,11 +217,11 @@ async function runScenario(context, name, html) {
             })();
         }), extra));
         const end = await page.evaluate(() => window.__perf.bundleRowsAdded);
-        const bundles = await page.locator('.bundle-row').count();
+        const bundles = NO_EXTENSION ? 0 : await page.locator('.bundle-row').count();
         redraws = bundles ? (end - start) / bundles : 0;
         const unprocessed = await page.evaluate(() => [...document.querySelectorAll('tr.zA')]
             .filter(r => !r.style.order && !r.classList.contains('bundled-message')).length);
-        if (unprocessed) {
+        if (unprocessed && !NO_EXTENSION) {
             throw new Error(`stream: ${unprocessed} rows left unbundled`);
         }
     }
