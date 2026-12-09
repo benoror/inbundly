@@ -200,6 +200,20 @@ class Bundler {
         // Drop state for sections that no longer exist (inbox layout shrank).
         bundledMail.pruneSectionsFrom(messageLists.length);
 
+        // Nothing was redrawn and the open bundle is still laid out: the
+        // reopen below would only rewrite the same styles and force a layout
+        // to re-measure the bundle area. Skip it (a no-op pass stays cheap).
+        if (!redrew && reopenRecentBundle && this._isOpenBundleIntact()) {
+            this.messageListWatcher.observe();
+            return {
+                foundMessageList: true,
+                numSections: messageLists.length,
+                numMessages,
+                numBundles,
+                redrew,
+            };
+        }
+
         // Either reopen the bundle that was open, or close all bundles
         if (reopenRecentBundle && bundledMail.getOpenedBundle()) {
             const { sectionId, label, frozenOrder } = bundledMail.getOpenedBundleRef();
@@ -235,6 +249,23 @@ class Bundler {
             numBundles,
             redrew,
         };
+    }
+
+    /**
+     * True if a bundle is open and still drawn open: its row and every one of
+     * its threads are in the page with the open-bundle class.
+     */
+    _isOpenBundleIntact() {
+        const bundle = this.bundledMail.getOpenedBundle();
+        if (!bundle) {
+            return false;
+        }
+        const row = bundle.getBundleRow();
+        if (!row || !row.isConnected || !row.classList.contains(InbundlyClasses.VISIBLE)) {
+            return false;
+        }
+        return bundle.getMessages().every(m =>
+            m.isConnected && m.classList.contains(InbundlyClasses.VISIBLE));
     }
 
     /**
@@ -389,12 +420,56 @@ class Bundler {
 
         const messageNodes = [...tableBody.querySelectorAll(TableBodySelectors.MESSAGE_NODES)];
 
+        // A pass asks for each row's bundle keys and star state several times
+        // (stamping, grouping, ordering); both read the row's DOM (label chips,
+        // star names), so answer each row once per pass.
+        this._passCache = { labels: new Map(), keep: new Map() };
+        try {
+            return this._bundleSection(
+                messageList, messageNodes, tableBody, sectionId, groupByDate, reopenRecentBundle);
+        }
+        finally {
+            this._passCache = null;
+        }
+    }
+
+    /**
+     * The bundle keys of a message row, cached for the current pass.
+     */
+    _labelsFor(message) {
+        const cache = this._passCache;
+        if (!cache) {
+            return this.selectiveBundling.findRelevantLabels(message);
+        }
+        let labels = cache.labels.get(message);
+        if (!labels) {
+            labels = this.selectiveBundling.findRelevantLabels(message);
+            cache.labels.set(message, labels);
+        }
+        return labels;
+    }
+
+    /**
+     * _shouldKeepUnbundled, cached for the current pass.
+     */
+    _keepUnbundledFor(message) {
+        const cache = this._passCache;
+        if (!cache) {
+            return this._shouldKeepUnbundled(message);
+        }
+        if (!cache.keep.has(message)) {
+            cache.keep.set(message, !!this._shouldKeepUnbundled(message));
+        }
+        return cache.keep.get(message);
+    }
+
+    _bundleSection(messageList, messageNodes, tableBody, sectionId, groupByDate, reopenRecentBundle) {
         this._logStarredSample(messageNodes);
 
         // Stamp which rows this pass keeps out of bundles for their star
         // (_hasStaleStarLayout; MessageSelectHandler leaves those loose).
         messageNodes.forEach(message => message.setAttribute(
-            PINNED_STAMP_ATTR, this._shouldKeepUnbundled(message) ? '1' : '0'));
+            PINNED_STAMP_ATTR, this._keepUnbundledFor(message) ? '1' : '0'));
 
         const bundlesByLabel = this._groupByLabel(messageNodes, sectionId);
 
@@ -431,9 +506,9 @@ class Bundler {
         const bundlesByLabel = {};
 
         messageNodes.forEach(message => {
-            const messageLabels = this.selectiveBundling.findRelevantLabels(message);
+            const messageLabels = this._labelsFor(message);
 
-            if (!this._shouldKeepUnbundled(message)) {
+            if (!this._keepUnbundledFor(message)) {
                 messageLabels.forEach(l => {
                     if (!bundlesByLabel[l]) {
                         const bundle = new Bundle(l, sectionId);
@@ -504,12 +579,12 @@ class Bundler {
 
         for (let i = 0; i < messageNodes.length; i++) {
             const message = messageNodes[i];
-            const messageLabels = this.selectiveBundling.findRelevantLabels(message);
+            const messageLabels = this._labelsFor(message);
 
             // Labels whose bundle was pruned (e.g. single-item) fall through to unbundled.
             const bundlableLabels = messageLabels.filter(l => bundlesByLabel[l]);
 
-            if (bundlableLabels.length === 0 || this._shouldKeepUnbundled(message)) {
+            if (bundlableLabels.length === 0 || this._keepUnbundledFor(message)) {
                 rows.push({
                     element: message,
                     type: Element.UNBUNDLED_MESSAGE,
