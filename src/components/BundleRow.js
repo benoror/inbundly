@@ -215,7 +215,10 @@ function _generateSendersText(messages) {
         const sendersElements = [...message.querySelectorAll(Selectors.SENDERS)];;
         
         for (let j = sendersElements.length - 1; j >= 0; j--) {
-            const sender = sendersElements[j].innerText;
+            // textContent, not innerText: innerText is layout-aware, so reading
+            // it right after the previous bundle row was appended forced a
+            // synchronous style + layout of the whole page once per bundle.
+            const sender = (sendersElements[j].textContent || '').trim();
             if (!unreadStatusBySenders.hasOwnProperty(sender)) {
                 dedupedSenders.push(sender);
             }
