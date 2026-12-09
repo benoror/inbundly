@@ -139,7 +139,7 @@ function threadRow({
             <td class="yX xY" role="gridcell">
                 <div class="yW">
                     <span class="bA4">
-                        <span email="${escapeHtml(email)}" name="${escapeHtml(name)}"
+                        <span class="${unread ? 'zF' : 'yP'}" email="${escapeHtml(email)}" name="${escapeHtml(name)}"
                             data-legacy-thread-id="${threadId}">${escapeHtml(name)}</span>
                     </span>
                 </div>

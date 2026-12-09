@@ -182,9 +182,9 @@ function markMayContinue(row) {
     hint.className = 'bundle-may-continue';
     hint.title = 'This bundle may have more threads on older pages';
     hint.textContent = 'more on older pages';
-    // Lead the senders cell: the label cell is narrow and truncates, and the
-    // senders text ellipsizes at its end, so the start stays visible.
-    const cell = row.querySelector(`.${GmailClasses.SUBJECT_CELL}`);
+    // A chip just before the date, in the glance cell, so it hides with the
+    // date while the bundle is open.
+    const cell = row.querySelector('.bundle-date-cell');
     if (cell) {
         cell.insertBefore(hint, cell.firstChild);
     }
@@ -194,11 +194,10 @@ function markMayContinue(row) {
 }
 
 /**
- * The right-hand cell of the collapsed row: who wrote last, then when, so the
- * bundle can be read like a Gmail thread row without opening it. The sender's
- * address and Gmail's full date sit in the tooltips. Both go bold when the
- * latest thread is unread, as Gmail's own rows do. Built with DOM APIs since
- * the text is Gmail's, not ours.
+ * The right-hand cell of the collapsed row: when the newest thread arrived,
+ * with Gmail's full date in the tooltip, bold when that thread is unread as
+ * Gmail's own rows are. Who wrote it is the first name in the senders peek.
+ * Built with DOM APIs since the text is Gmail's, not ours.
  */
 function _createGlanceCell(messages) {
     const glance = latestMessageGlance(messages);
@@ -207,16 +206,6 @@ function _createGlanceCell(messages) {
     const cell = DomUtils.htmlToElement(`
         <td class="bundle-date-cell ${glance.isSnoozed ? '' : GmailClasses.DATE_CELL} ${GmailClasses.CELL}"></td>
     `);
-
-    if (glance.sender) {
-        const sender = document.createElement('span');
-        sender.className = 'bundle-latest-sender' + unreadClass;
-        sender.textContent = glance.sender.name;
-        if (glance.sender.email) {
-            sender.title = glance.sender.email;
-        }
-        cell.appendChild(sender);
-    }
 
     const date = document.createElement('span');
     date.className = 'bundle-date' + unreadClass + (glance.isSnoozed ? ` ${GmailClasses.SNOOZED}` : '');

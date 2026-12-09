@@ -75,14 +75,14 @@ const STILLS = {
         await env.close();
     },
 
-    // S2: latest-sender glance on closed bundles; Work open below.
+    // S2: sender glance (the senders peek) on closed bundles; Work open below.
     async s2() {
         const env = await lib.launch({ viewport: STILL, colorScheme: 'dark' });
         await env.setOptions(lib.RENDER_OPTIONS);
         const page = await lib.openScene(env, { entries: S1_INBOX, theme: 'dark' });
         await lib.openBundle(page, 'Work');
         await lib.setCursorVisible(page, true);
-        await pointAt(page, lib.bundleRow(page, 'Travel').locator('.bundle-latest-sender'));
+        await pointAt(page, lib.bundleRow(page, 'Travel').locator('.bundle-senders'));
         await saveStill(await page.screenshot(), 's2-sender-glance-dark.png');
         await env.close();
     },

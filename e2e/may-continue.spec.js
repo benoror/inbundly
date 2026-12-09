@@ -33,6 +33,11 @@ test('7.5 the bundle holding the oldest row is marked when older pages exist', a
         const work = page.locator('.bundle-row', { hasText: 'Work' });
         await expect(work.locator('.bundle-may-continue')).toHaveCount(1);
         await expect(work).toHaveClass(/may-continue/);
+        // A chip on the right, just before the date, not in the senders peek.
+        const chip = work.locator('.bundle-date-cell > .bundle-may-continue + .bundle-date');
+        await expect(chip).toHaveCount(1);
+        await expect(work.locator('.bundle-senders')).not.toContainText('more on older pages');
+        await expect(work.locator('.bundle-may-continue')).toBeVisible();
         const travel = page.locator('.bundle-row', { hasText: 'Travel' });
         await expect(travel.locator('.bundle-may-continue')).toHaveCount(0);
     });

@@ -13,7 +13,8 @@ independent of upstream's versioning. The format is based on
 ### Added
 - **"More on older pages" hint.** When Gmail's toolbar counter says the list
   goes on ("1–50 of 2,345", or "of many") and a bundle holds the page's
-  oldest row, its collapsed row reads "more on older pages". Read in the same
+  oldest row, its collapsed row shows a subtle "more on older pages" chip
+  on the right, just before the date. Read in the same
   bundle pass from the page itself: no fetch, no Gmail API, no count. Single
   list views only (TESTING.md 7.5).
 - **Perf harness.** `npm run perf` (`perf/bench.js`) loads the built
@@ -45,6 +46,9 @@ independent of upstream's versioning. The format is based on
   `perf/README.md`.
 
 ### Removed
+- **The newest sender next to the date on a collapsed bundle row.** It
+  repeated the first name of the senders peek on the left; the older-pages
+  chip takes that spot.
 - **The `declarativeContent` permission and the background service worker.**
   Its only job was a show-page-action rule, which does nothing in Manifest V3
   (the toolbar action is always enabled), so behavior is unchanged. The

@@ -81,33 +81,6 @@ html.inbundly .bundle-row .bundle-date-cell {
     white-space: nowrap;
 }
 
-/*
- * Latest-message glance on the collapsed row: the newest thread's last sender
- * sits just before its date, in the muted weight Gmail gives a snippet, and
- * goes bold with the date when that thread is unread. Long names truncate so
- * the senders peek keeps its room; the vertical-split reading pane (.Zs) is
- * too narrow for it and shows the date alone.
- */
-html.inbundly .bundle-row .bundle-latest-sender {
-    display: inline-block;
-    margin-right: 12px;
-    max-width: 160px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    vertical-align: bottom;
-    white-space: nowrap;
-    opacity: 0.72;
-}
-
-html.inbundly .bundle-row .bundle-latest-sender.unread {
-    font-weight: bold;
-    opacity: 1;
-}
-
-html.inbundly .Zs .bundle-row .bundle-latest-sender {
-    display: none;
-}
-
 html.inbundly .bundle-row .unread-sender {
     font-weight: bold;
 }
@@ -178,10 +151,10 @@ html.inbundly .bundle-area.label-colored {
     box-shadow: inset 5px 0 0 0 var(--inbundly-label-accent, var(--inbundly-label-fg, var(--inbundly-label-bg)));
 }
 
-/* -- Text: color the bundle title, count, senders, latest sender and date (both styles) -- */
+/* -- Text: color the bundle title, count, senders, older-pages chip and date (both styles) -- */
 html.inbundly .bundle-row.label-colored .bundle-and-count,
 html.inbundly .bundle-row.label-colored .bundle-senders,
-html.inbundly .bundle-row.label-colored .bundle-latest-sender,
+html.inbundly .bundle-row.label-colored .bundle-may-continue,
 html.inbundly .bundle-row.label-colored .bundle-date {
     color: var(--inbundly-label-accent, var(--inbundly-label-fg)) !important;
 }
@@ -344,19 +317,29 @@ html.inbundly .bundle-row.visible .bundle-count {
 }
 
 /**
- * "More on older pages" hint: the list continues past this page and the
- * bundle holds its oldest row, so it may have more threads there.
+ * "More on older pages" chip, just before the date: the list continues past
+ * this page and the bundle holds its oldest row, so it may have more threads
+ * there. Drawn from currentColor so it follows light, dark and label-colored
+ * rows. The date cell hides while the bundle is open, and so does the chip.
+ * The vertical-split reading pane (.Zs) is too narrow and keeps the date alone.
  */
 
 html.inbundly .bundle-may-continue {
-    font-weight: normal;
-    font-style: italic;
+    display: inline-block;
     margin-right: 8px;
+    padding: 0 6px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: normal;
+    line-height: 16px;
     opacity: 0.6;
+    vertical-align: middle;
     white-space: nowrap;
 }
 
-html.inbundly .bundle-row.visible .bundle-may-continue {
+html.inbundly .bundle-row.visible .bundle-may-continue,
+html.inbundly .Zs .bundle-row .bundle-may-continue {
     display: none;
 }
 

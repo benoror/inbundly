@@ -45,7 +45,7 @@ function messageRow({
     return row;
 }
 
-test('reads the latest thread\'s most recent sender and date', () => {
+test('reads the latest thread\'s date, not an older one\'s', () => {
     const glance = latestMessageGlance([
         messageRow({
             senders: [
@@ -57,7 +57,6 @@ test('reads the latest thread\'s most recent sender and date', () => {
     ]);
 
     expect(glance).toEqual({
-        sender: { name: 'Jane Doe', email: 'jane@acme.com' },
         date: '10:00 AM',
         dateTitle: 'Wed, Sep 9, 2026, 10:00 AM',
         isUnread: false,
@@ -76,32 +75,16 @@ test('a snoozed latest thread shows its snoozed-until text as the date', () => {
     expect(glance.isSnoozed).toBe(true);
 });
 
-test('a row without any sender span (drafts) yields no sender, still a date', () => {
+test('a row without any sender span (drafts) still yields its date', () => {
     const row = messageRow();
     row.querySelector('.bA4').innerHTML = '';
-    const glance = latestMessageGlance([row]);
-    expect(glance.sender).toBeNull();
-    expect(glance.date).toBe('10:00 AM');
-});
-
-test('falls back to the name attribute, then the address, when the span text is empty', () => {
-    const byName = latestMessageGlance([messageRow({
-        senders: [{ name: '', nameAttr: 'Jane Doe', email: 'jane@acme.com' }],
-    })]);
-    expect(byName.sender).toEqual({ name: 'Jane Doe', email: 'jane@acme.com' });
-
-    const byEmail = latestMessageGlance([messageRow({
-        senders: [{ name: '', email: 'jane@acme.com' }],
-    })]);
-    expect(byEmail.sender).toEqual({ name: 'jane@acme.com', email: 'jane@acme.com' });
+    expect(latestMessageGlance([row]).date).toBe('10:00 AM');
 });
 
 test('whitespace around Gmail\'s text is collapsed', () => {
     const glance = latestMessageGlance([messageRow({
-        senders: [{ name: '\n  Jane   Doe\n', email: 'jane@acme.com' }],
         date: '\n 10:00 AM \n',
     })]);
-    expect(glance.sender.name).toBe('Jane Doe');
     expect(glance.date).toBe('10:00 AM');
 });
 
