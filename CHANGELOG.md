@@ -10,6 +10,8 @@ independent of upstream's versioning. The format is based on
 
 ## [Unreleased]
 
+## [4.6.0] - 2026-12-09
+
 ### Added
 - **"More on older pages" hint.** When Gmail's toolbar counter says the list
   goes on ("1–50 of 2,345", or "of many") and a bundle holds the page's
@@ -60,6 +62,8 @@ independent of upstream's versioning. The format is based on
 ### Changed
 - `scripts/package.mjs` zips with a built-in Node writer when the `zip` CLI
   isn't installed.
+- The store screenshots (S1 to S4), the site screenshots and the README and
+  site copy show the date-only closed row.
 
 ### Fixed
 - **No bundling attempt in message popout windows.** A popped-out message has
