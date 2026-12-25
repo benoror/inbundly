@@ -1,6 +1,6 @@
-# CLAUDE.md
+# AGENTS.md
 
-Guidance for Claude Code when working in this repository.
+Guidance for coding agents when working in this repository.
 
 ## Working agreements
 
@@ -23,6 +23,8 @@ longer actively maintained. Licensed GPL-3.0. Site: [inbundly.com](https://inbun
 
 The extension runs as a content script injected into `mail.google.com`, observing
 Gmail's DOM and restructuring the message list into collapsible bundles by label.
+
+Product principles, design conventions, and the threat model: [docs/PRODUCT.md](docs/PRODUCT.md), [docs/DESIGN.md](docs/DESIGN.md), [docs/SECURITY.md](docs/SECURITY.md).
 
 ## Layout
 
