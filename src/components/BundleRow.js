@@ -66,8 +66,6 @@ function create(label, order, messages, hasUnread, toggleBundle, baseUrl, labelC
         spacerClass = GmailClasses.PERSONAL_LEVEL_INDICATOR;
     }
 
-    const sendersText = _generateSendersText(messages).join(', ');
-
     const html = `
         <tr class="${GmailClasses.ROW} ${InbundlyClasses.BUNDLE_ROW} ${unreadClass}">
             <td class="${GmailClasses.CELL} PF"></td>
@@ -76,14 +74,12 @@ function create(label, order, messages, hasUnread, toggleBundle, baseUrl, labelC
             <td class="spacer ${GmailClasses.CELL} ${spacerClass}"></td>
             <td class="${GmailClasses.CELL} yX">
                 <div class="bundle-and-count">
-                    <span>${displayLabel}</span>
+                    <span></span>
                     <span class="bundle-count">(${displayedMessageCount})</span>
                 </div>
             </td>
             <td class="${GmailClasses.CELL} ${GmailClasses.SUBJECT_CELL}">
-                <span class="bundle-senders">
-                    ${sendersText}
-                </span>
+                <span class="bundle-senders"></span>
             </td>
             <td class="${GmailClasses.CELL} flex-grow"></td>
         </tr>
@@ -115,7 +111,6 @@ function create(label, order, messages, hasUnread, toggleBundle, baseUrl, labelC
     const viewAllButtonHtml = `
         <td class="${GmailClasses.CELL}">
             <a 
-                href="${url}" 
                 class="view-all-link"
             >
                 <div class="view-all">
@@ -126,6 +121,11 @@ function create(label, order, messages, hasUnread, toggleBundle, baseUrl, labelC
     `;
 
     const el = DomUtils.htmlToElement(html);
+    // The bundle name and the senders peek come from Gmail labels, custom
+    // bundle names and sender display names, so they are written as text
+    // rather than parsed as markup.
+    el.querySelector('.bundle-and-count > span:not(.bundle-count)').textContent = displayLabel;
+    _fillSenders(el.querySelector('.bundle-senders'), messages);
     // The oZ-x3 cell is Gmail's checkbox column (PF is the 3px flag column), so
     // the select-all checkbox lines up with the per-message checkboxes when the
     // bundle is open.
@@ -136,8 +136,13 @@ function create(label, order, messages, hasUnread, toggleBundle, baseUrl, labelC
     el.appendChild(_createGlanceCell(messages));
     // A custom bundle has no Gmail label to search, so it gets no "View all"
     // link — an empty cell keeps the row's column layout aligned.
-    el.appendChild(DomUtils.htmlToElement(
-        isCustom ? `<td class="${GmailClasses.CELL}"></td>` : viewAllButtonHtml));
+    const viewAllTd = DomUtils.htmlToElement(
+        isCustom ? `<td class="${GmailClasses.CELL}"></td>` : viewAllButtonHtml);
+    if (!isCustom) {
+        // setAttribute, so a label name can never break out of the href.
+        viewAllTd.querySelector('a').setAttribute('href', url);
+    }
+    el.appendChild(viewAllTd);
 
     el.addEventListener('click', e => {
         if (!e.target.matches(`.${InbundlyClasses.VIEW_ALL_LINK}`) &&
@@ -218,7 +223,7 @@ function _createGlanceCell(messages) {
     return cell;
 }
 
-function _generateSendersText(messages) {
+function _generateSenders(messages) {
     const dedupedSenders = [];
     const unreadStatusBySenders = {};
 
@@ -239,8 +244,29 @@ function _generateSendersText(messages) {
         }
     }
 
-    return dedupedSenders.map(s => 
-        unreadStatusBySenders[s] ? `<span class="unread-sender">${s}</span>` : s)
+    return dedupedSenders.map(name => ({ name, unread: unreadStatusBySenders[name] }));
+}
+
+/**
+ * Fill the senders peek with the deduped sender names, comma separated, each
+ * unread sender wrapped in a span.unread-sender. Built with DOM APIs since
+ * the names are Gmail's, not ours.
+ */
+function _fillSenders(container, messages) {
+    _generateSenders(messages).forEach(({ name, unread }, i) => {
+        if (i > 0) {
+            container.appendChild(document.createTextNode(', '));
+        }
+        if (unread) {
+            const span = document.createElement('span');
+            span.className = 'unread-sender';
+            span.textContent = name;
+            container.appendChild(span);
+        }
+        else {
+            container.appendChild(document.createTextNode(name));
+        }
+    });
 }
 
 export default { create, markMayContinue };

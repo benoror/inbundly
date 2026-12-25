@@ -193,14 +193,16 @@ function labelSearchKey(name) {
 
 /**
  * The Gmail search term for a label, encoded as Gmail writes it in the hash:
- * spaces and `&` become hyphens (Gmail's label: syntax), nested separators
- * are percent-encoded.
+ * spaces and `&` become hyphens (Gmail's label: syntax), everything else that
+ * is not URL-safe is percent-encoded (nested separators become %2F).
  */
 function labelSearchTerm(label) {
-    return 'label%3A' + label
+    return 'label%3A' + encodeURIComponent(label
         .split(' ').join('-')
-        .split('/').join('%2F')
-        .split('&').join('-');
+        .split('&').join('-'))
+        // encodeURIComponent leaves ' as is; escape it so the term is safe in
+        // any attribute quoting.
+        .split("'").join('%27');
 }
 
 /**
