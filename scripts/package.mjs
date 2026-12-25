@@ -8,7 +8,7 @@
  *   node scripts/package.mjs edge
  *
  * The committed dist/manifest.json keeps `key` (pins the unpacked-dev extension
- * ID for chrome.storage.sync — see CLAUDE.md). The stores each need a different
+ * ID for chrome.storage.sync — see AGENTS.md). The stores each need a different
  * manifest, so we transform a copy per target instead of touching dist/:
  *   - Chrome Web Store rejects `key` (it assigns the ID) — strip it.
  *   - Firefox AMO keeps browser_specific_settings.gecko (add-on ID and the

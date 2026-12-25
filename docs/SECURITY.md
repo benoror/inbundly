@@ -8,7 +8,7 @@ Related: [PRODUCT.md](PRODUCT.md), [DESIGN.md](DESIGN.md).
 
 Inbundly is a **pure client-side browser extension**. It has no backend, accounts,
 authentication, webhooks, tenants, or API, and no background script or service
-worker ([CLAUDE.md](../CLAUDE.md)). It runs a content script in Gmail and
+worker ([AGENTS.md](../AGENTS.md)). It runs a content script in Gmail and
 rearranges the message list Gmail already rendered.
 
 ## Assets
@@ -65,7 +65,7 @@ rearranges the message list Gmail already rendered.
 - The extension makes no network requests of its own and has no analytics,
   cookies, or trackers ([privacy.html](privacy.html)).
 - No secrets in the repo. The manifest `key` is a public key; the matching
-  private key is not kept ([CLAUDE.md](../CLAUDE.md)).
+  private key is not kept ([AGENTS.md](../AGENTS.md)).
 - inbundly.com uses Cloudflare Web Analytics; the extension does not.
 
 ## Supply chain, CI, publishing

@@ -1,7 +1,7 @@
 # Inbundly design
 
 How Inbundly looks, behaves, and is built. Implementation detail lives in
-[CLAUDE.md](../CLAUDE.md); this file states the conventions it follows.
+[AGENTS.md](../AGENTS.md); this file states the conventions it follows.
 Related: [PRODUCT.md](PRODUCT.md), [SECURITY.md](SECURITY.md).
 
 ## UX principles
@@ -94,6 +94,6 @@ npm run perf       # main-thread cost per Gmail DOM change
 - Reuse over duplication: one fixture for every list view, one toolbar driver for
   archive, snooze, delete, and mark read.
 - **Breaking changes are MAJOR:** dropping or renaming an option or storage key,
-  or removing a feature ([CLAUDE.md](../CLAUDE.md#releasing)).
+  or removing a feature ([AGENTS.md](../AGENTS.md#releasing)).
 - Never change the manifest `key`: it changes the extension ID and makes every
   stored option and custom bundle unreachable. `test/ExtensionId.test.js` guards it.

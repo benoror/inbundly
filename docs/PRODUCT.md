@@ -55,10 +55,10 @@ decisions. Related: [DESIGN.md](DESIGN.md), [SECURITY.md](SECURITY.md).
 
 - **No Gmail API, no fetching mail.** The "more on older pages" hint shows no
   count because an exact count would need a fetch or the Gmail API, which Inbundly
-  does not do ([CLAUDE.md](../CLAUDE.md)).
+  does not do ([AGENTS.md](../AGENTS.md)).
 - **No backend, accounts, analytics, or ads** in the extension ([privacy.html](privacy.html)).
 - **No changes to Gmail's own archive paths** (row hover icon, toolbar on a manual
-  selection, `e` on a thread) ([CLAUDE.md](../CLAUDE.md)).
+  selection, `e` on a thread) ([AGENTS.md](../AGENTS.md)).
 - **Some views never bundle:** conversations, Sent, Drafts, Spam, Trash, settings.
 - **No upstream contributions.** PRs, tags, and releases live on `benoror/inbundly`.
 - **No cross-store sync.** Installs from different stores have different extension
@@ -85,7 +85,7 @@ Store links are kept in [README.md](../README.md#install), the single source of 
 - Version 4.6.0 is current (`package.json` and `dist/manifest.json` must match;
   `test/VersionSync.test.js` enforces it).
 - Semantic versioning, `v`-prefixed tags, a `CHANGELOG.md` entry per release
-  ([CLAUDE.md](../CLAUDE.md#releasing)).
+  ([AGENTS.md](../AGENTS.md#releasing)).
 - `npm run package` builds one zip per store. Chrome and Edge zips drop the
   manifest `key`, which the Chrome Web Store rejects; Firefox keeps the gecko id.
 - Store uploads and submissions are done by hand in each store's dashboard

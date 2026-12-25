@@ -56,7 +56,7 @@ test('Firefox gets a stable add-on id too, since storage.sync needs one', () => 
 });
 
 test('the documented ID matches the manifest', () => {
-    for (const doc of ['README.md', 'CLAUDE.md']) {
+    for (const doc of ['README.md', 'AGENTS.md']) {
         const text = fs.readFileSync(path.join(__dirname, '..', doc), 'utf8');
         expect(text).toContain(EXPECTED_ID);
     }
